@@ -167,7 +167,7 @@ int main() {
                    "gpuGetDeviceProperties(0)");
     }
     if (ok) {
-        std::printf("GPU_DEVICE runtime=%s count=%d name=%s logical=0\n", GPU_RUNTIME,
+        std::printf("GPU_DEVICE runtime=%s count=%d name=%s\n", GPU_RUNTIME,
                     device_count, device_properties.name);
 #if defined(__MUSA__)
         if (std::strcmp(device_properties.name, "MTT S5000") != 0) {

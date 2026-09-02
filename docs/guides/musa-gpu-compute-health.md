@@ -79,7 +79,7 @@ mcc -x musa --offload-arch=mp_31 -o /workspace/.musa-evidence-v2/gpu_compute_mus
 The workload output for that command was:
 
 ```text
-GPU_DEVICE runtime=MUSA count=1 name=MTT S5000 logical=0
+GPU_DEVICE runtime=MUSA count=1 name=MTT S5000
 GPU_POINTER label=input type=device device=0
 GPU_POINTER label=output type=device device=0
 GPU_COMPUTE_OK runtime=MUSA elements=1024
