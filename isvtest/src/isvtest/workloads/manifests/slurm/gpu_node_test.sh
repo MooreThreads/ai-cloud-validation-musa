@@ -24,17 +24,19 @@
 STORAGE_PATH="${STORAGE_PATH:-/tmp}"
 TEST_COMPUTE="${TEST_COMPUTE:-true}"
 
+# The scheduler/device plugin supplies MTHREADS_VISIBLE_DEVICES.  Consume that
+# inherited mapping, but never set it here: an empty, unrestricted, or
+# multi-device mapping would make logical device 0 ambiguous and invalidate
+# the health result.  The executable repeats this check for direct invocations.
+VISIBLE_DEVICES="${MTHREADS_VISIBLE_DEVICES:-}"
+if [ -z "$VISIBLE_DEVICES" ] || [ "${VISIBLE_DEVICES,,}" = "all" ] ||
+   [[ "$VISIBLE_DEVICES" =~ [[:space:],] ]]; then
+    echo "GPU_COMPUTE_FAILED: scheduler must expose exactly one inherited device" >&2
+    exit 1
+fi
+
 # Report hostname
 hostname
-
-# GPU detection
-echo "GPU_LIST_START"
-nvidia-smi -L
-echo "GPU_LIST_END"
-
-echo "GPU_QUERY_START"
-nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
-echo "GPU_QUERY_END"
 
 # Storage test
 TESTFILE="${STORAGE_PATH}/.isvtest_node_$$"
