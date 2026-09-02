@@ -63,6 +63,7 @@ class SlurmNodeJobExecution(BaseValidation):
         storage_path (str): Path for storage test (default: /tmp)
         timeout_per_node (int): Timeout in seconds per node (default: 60)
         test_compute (bool): Enable computation test (default: True)
+        musa_arch (str): MUSA offload architecture (default: mp_31)
     """
 
     description: ClassVar[str] = "Verify all nodes in partition can execute SLURM jobs"
@@ -78,6 +79,7 @@ class SlurmNodeJobExecution(BaseValidation):
         storage_path = self.config.get("storage_path", "/tmp")
         timeout_per_node = self.config.get("timeout_per_node", DEFAULT_NODE_TIMEOUT)
         test_compute = self.config.get("test_compute", True)
+        musa_arch = self.config.get("musa_arch", "mp_31")
 
         # Get nodes in partition
         nodes = get_partition_nodes(self, partition_name)
@@ -95,7 +97,7 @@ class SlurmNodeJobExecution(BaseValidation):
 
         # Test each node
         results = [
-            self._test_node(node, partition_name, is_gpu, storage_path, timeout_per_node, test_compute)
+            self._test_node(node, partition_name, is_gpu, storage_path, timeout_per_node, test_compute, musa_arch)
             for node in nodes
         ]
 
@@ -109,6 +111,7 @@ class SlurmNodeJobExecution(BaseValidation):
         storage_path: str,
         timeout: int,
         test_compute: bool,
+        musa_arch: str = "mp_31",
     ) -> NodeTestResult:
         """Run test job on a specific node."""
         self.log.info(f"Testing node: {node}")
@@ -129,7 +132,10 @@ class SlurmNodeJobExecution(BaseValidation):
                 script = script.replace("{{GPU_COMPUTE_SOURCE}}", cuda_path.read_text().strip())
 
         # Build srun command with environment variables
-        env_vars = f"STORAGE_PATH={storage_path} TEST_COMPUTE={'true' if test_compute else 'false'}"
+        env_vars = (
+            f"STORAGE_PATH={storage_path} TEST_COMPUTE={'true' if test_compute else 'false'} "
+            f"MUSA_ARCH={musa_arch}"
+        )
         gres_opt = "--gres=gpu:1" if is_gpu else ""
 
         result = self.run_command(

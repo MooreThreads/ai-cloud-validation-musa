@@ -47,9 +47,56 @@ fi
 # GPU compute test (optional)
 if [ "$TEST_COMPUTE" = "true" ]; then
     echo "COMPUTE_START"
+    COMPUTE_STATUS=0
 
-    if command -v nvcc >/dev/null 2>&1; then
-        # Compile and run CUDA test
+    # Prefer MUSA when available.  Some images keep mcc under the versioned
+    # toolkit directory instead of adding it to PATH, so resolve that layout
+    # explicitly before considering the CUDA-compatible path.
+    MUSA_HOME="${MUSA_HOME:-/usr/local/musa}"
+    MCC=""
+    if command -v mcc >/dev/null 2>&1; then
+        MCC="$(command -v mcc)"
+    elif [ -x "$MUSA_HOME/bin/mcc" ]; then
+        MCC="$MUSA_HOME/bin/mcc"
+    else
+        for candidate in "$MUSA_HOME"/musa_toolkits_*/bin/mcc; do
+            if [ -x "$candidate" ]; then
+                MCC="$candidate"
+                break
+            fi
+        done
+    fi
+
+    if [ -n "$MCC" ]; then
+        # Compile and run the MUSA test for the target architecture.  Do not
+        # silently replace a failed device test with a host/diagnostic check.
+        if [ -d "$MUSA_HOME/lib" ]; then
+            export LD_LIBRARY_PATH="$MUSA_HOME/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        fi
+        GPU_SRC="/tmp/gpu_test_$$.cu"
+        GPU_BIN="/tmp/gpu_test_$$"
+
+        cat > "$GPU_SRC" << 'MUSA_EOF'
+{{GPU_COMPUTE_SOURCE}}
+MUSA_EOF
+
+        MUSA_ARCH="${MUSA_ARCH:-mp_31}"
+        MUSA_INCLUDE=()
+        if [ -n "${MUSA_HOME:-}" ] && [ -d "$MUSA_HOME/include" ]; then
+            MUSA_INCLUDE=(-I "$MUSA_HOME/include")
+        fi
+        if "$MCC" -x musa --offload-arch="$MUSA_ARCH" "${MUSA_INCLUDE[@]}" \
+            -o "$GPU_BIN" "$GPU_SRC" \
+            && "$GPU_BIN"; then
+            :  # Success - GPU_COMPUTE_OK printed by program
+        else
+            echo "GPU_COMPUTE_FAILED"
+            COMPUTE_STATUS=1
+        fi
+        rm -f "$GPU_SRC" "$GPU_BIN"
+
+    elif command -v nvcc >/dev/null 2>&1; then
+        # Compile and run the CUDA-compatible path.
         CUDA_SRC="/tmp/gpu_test_$$.cu"
         CUDA_BIN="/tmp/gpu_test_$$"
 
@@ -61,19 +108,15 @@ CUDA_EOF
             :  # Success - GPU_COMPUTE_OK printed by program
         else
             echo "GPU_COMPUTE_FAILED"
+            COMPUTE_STATUS=1
         fi
         rm -f "$CUDA_SRC" "$CUDA_BIN"
 
-    elif command -v dcgmi >/dev/null 2>&1; then
-        # Fallback: DCGM diagnostic
-        if dcgmi diag -r 1 >/dev/null 2>&1; then
-            echo "GPU_COMPUTE_OK"
-        else
-            echo "GPU_COMPUTE_FAILED"
-        fi
     else
-        echo "GPU_COMPUTE_SKIPPED"
+        echo "GPU_COMPUTE_FAILED: neither mcc nor nvcc is available"
+        COMPUTE_STATUS=1
     fi
 
     echo "COMPUTE_END"
+    exit "$COMPUTE_STATUS"
 fi

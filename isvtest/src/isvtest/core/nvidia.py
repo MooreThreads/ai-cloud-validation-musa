@@ -216,6 +216,7 @@ def extract_first_gpu_info(output: str) -> str:
     - nvidia-smi -L output
     - nvidia-smi --query-gpu CSV output
     - Full nvidia-smi table output
+    - the provider-neutral ``GPU_DEVICE runtime=MUSA`` health-test line
 
     Args:
         output: Any nvidia-smi output
@@ -229,6 +230,11 @@ def extract_first_gpu_info(output: str) -> str:
         line = line.strip()
         if not line:
             continue
+
+        # The GPU health test emits a provider-neutral device line when the
+        # runtime (MUSA or CUDA) is the authoritative device probe.
+        if line.startswith("GPU_DEVICE runtime="):
+            return line
 
         # Check for GPU listing format: "GPU 0: NVIDIA GB200..."
         if line.startswith("GPU ") and ":" in line:

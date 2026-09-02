@@ -91,6 +91,7 @@ tests:
           labels: ["slurm"]
           partition_name: "gpu"
           storage_path: "{{ steps.setup.slurm.storage_path | default('/tmp') }}"
+          musa_arch: "mp_31"
 
     # Slurm workloads - longer running GPU stress tests
     slurm_workloads:

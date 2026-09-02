@@ -15,7 +15,12 @@
 
 """Tests for NVIDIA parsing helpers."""
 
-from isvtest.core.nvidia import count_gpus_from_full_output, parse_cuda_version
+from isvtest.core.nvidia import (
+    count_gpus_from_full_output,
+    extract_first_gpu_info,
+    has_gpu_output,
+    parse_cuda_version,
+)
 
 _T4_SINGLE = """\
 +---------------------------------------------------------------------------------------+
@@ -77,3 +82,12 @@ class TestParseCudaVersion:
 
     def test_returns_none_when_missing(self) -> None:
         assert parse_cuda_version("Driver Version: 550.54.15") is None
+
+
+class TestMusaDeviceOutput:
+    """Tests for the provider-neutral MUSA health-test output."""
+
+    def test_musa_device_line_counts_as_gpu_output(self) -> None:
+        output = "GPU_DEVICE runtime=MUSA count=1 name=MTT S5000"
+        assert has_gpu_output(output)
+        assert extract_first_gpu_info(output) == output
