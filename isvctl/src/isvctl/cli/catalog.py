@@ -26,7 +26,14 @@ from typing import Annotated, Any
 
 import typer
 from isvreporter.version import build_is_release
-from isvtest.catalog import build_catalog, build_label_file_map, catalog_digest, catalog_document, get_catalog_version
+from isvtest.catalog import (
+    build_catalog,
+    build_label_file_map,
+    catalog_digest,
+    catalog_document,
+    get_catalog_version,
+    programs_without_tests,
+)
 from rich.console import Console
 from rich.table import Table
 
@@ -180,6 +187,12 @@ def _validate_artifact(document: Any) -> None:
         raise ValueError("schemaVersion must be a positive integer")
     if not isinstance(capabilities, list) or not isinstance(suites, list):
         raise TypeError("capabilities and suites must be lists")
+    programs = document.get("programs", [])
+    if not isinstance(programs, list) or not all(
+        isinstance(p, dict) and isinstance(p.get("label"), str) and isinstance(p.get("displayName"), str)
+        for p in programs
+    ):
+        raise TypeError("programs must be a list of {label, displayName}")
     if recorded_digest != catalog_digest(document):
         raise ValueError("catalogDigest does not match the artifact contents")
     if not isinstance(reference, str) or not reference:
@@ -254,6 +267,7 @@ def push(
     schema_version = document["schemaVersion"]
     capabilities = document["capabilities"]
     suites = document["suites"]
+    programs = document.get("programs", [])
 
     print_progress(f"  {len(catalog_entries)} tests (version: {catalog_version}, digest: {recorded_digest})")
     if build_is_release(catalog_version, reference) is not True:
@@ -261,6 +275,11 @@ def push(
             "Catalog publication requires a clean, zero-distance build reference "
             f"whose tag matches version {catalog_version}."
         )
+        raise typer.Exit(1)
+
+    empty_programs = programs_without_tests(document)
+    if empty_programs:
+        print_error(f"Programs with no tests: {', '.join(empty_programs)}; label their checks or remove them")
         raise typer.Exit(1)
 
     if dry_run:
@@ -291,6 +310,7 @@ def push(
         schema_version=schema_version,
         capabilities=capabilities,
         suites=suites,
+        programs=programs,
         catalog_digest=recorded_digest,
         isv_test_build_ref=reference,
     ):

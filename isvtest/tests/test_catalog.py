@@ -30,6 +30,8 @@ from isvtest.catalog import (
     catalog_digest,
     catalog_document,
     get_catalog_version,
+    load_programs,
+    programs_without_tests,
 )
 from isvtest.core.validation import BaseValidation
 
@@ -87,6 +89,36 @@ class TestCatalogDocument:
         """Collision is checked against the full reserved set, not just declared platforms."""
         with pytest.raises(ValueError, match="slurm"):
             _assert_disjoint_vocabulary(["vm"], ["slurm"])
+
+
+class TestPrograms:
+    """Consumer programs come from isvctl/configs/programs.yaml."""
+
+    def test_the_document_carries_the_declared_programs(self) -> None:
+        document = catalog_document([{"name": "X", "labels": ["offtake"]}], "1.2.3")
+        assert document["programs"] == load_programs()
+        assert {"label": "offtake", "displayName": "NV Offtake"} in document["programs"]
+
+    def test_a_program_needs_a_label_and_a_display_name(self, tmp_path: Path) -> None:
+        (tmp_path / "programs.yaml").write_text("programs:\n  - label: offtake\n")
+        with patch("isvtest.catalog._find_configs_dir", return_value=tmp_path):
+            with pytest.raises(ValueError, match="label and a displayName"):
+                load_programs()
+
+    def test_duplicate_labels_are_rejected(self, tmp_path: Path) -> None:
+        (tmp_path / "programs.yaml").write_text(
+            "programs:\n  - {label: a, displayName: A}\n  - {label: a, displayName: B}\n"
+        )
+        with patch("isvtest.catalog._find_configs_dir", return_value=tmp_path):
+            with pytest.raises(ValueError, match="duplicate"):
+                load_programs()
+
+    def test_programs_without_tests_lists_unused_labels(self) -> None:
+        document = {
+            "programs": [{"label": "offtake", "displayName": "NV Offtake"}, {"label": "x", "displayName": "X"}],
+            "entries": [{"name": "A", "labels": ["offtake"]}, {"name": "B"}],
+        }
+        assert programs_without_tests(document) == ["x"]
 
 
 class TestBuildCatalog:
@@ -407,6 +439,7 @@ class TestCatalogDigest:
             ("schemaVersion", 3),
             ("capabilities", ["kubernetes"]),
             ("suites", ["storage", "network"]),
+            ("programs", [{"label": "offtake", "displayName": "NV Offtake"}]),
         ],
     )
     def test_every_public_envelope_field_changes_the_digest(self, field: str, replacement: object) -> None:
@@ -415,6 +448,16 @@ class TestCatalogDigest:
         after = self._document()
         after[field] = replacement
         assert catalog_digest(before) != catalog_digest(after)
+
+    def test_program_order_does_not_change_the_digest(self) -> None:
+        """The portal shows programs in file order; identity does not depend on it."""
+        offtake = {"label": "offtake", "displayName": "NV Offtake"}
+        ready = {"label": "nv_cloud_ready", "displayName": "AI Cloud Ready"}
+        one = self._document()
+        two = self._document()
+        one["programs"] = [offtake, ready]
+        two["programs"] = [ready, offtake]
+        assert catalog_digest(one) == catalog_digest(two)
 
     def test_repeated_generation_is_stable(self) -> None:
         """The same contract always produces the same identity."""

@@ -221,6 +221,7 @@ class TestUpdateTestRun:
             "isvTestBuildRef",
             "capabilities",
             "suites",
+            "programs",
             "entries",
         }
 

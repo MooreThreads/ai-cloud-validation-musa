@@ -328,6 +328,7 @@ class TestUploadTestCatalog:
             suites=["storage", "iam"],
             catalog_digest=DIGEST,
             isv_test_build_ref=RELEASE_REF,
+            programs=[{"label": "offtake", "displayName": "NV Offtake"}],
         )
 
         request = mock_urlopen.call_args[0][0]
@@ -335,6 +336,7 @@ class TestUploadTestCatalog:
         assert payload["schemaVersion"] == 2
         assert payload["capabilities"] == ["kubernetes", "vm"]
         assert payload["suites"] == ["storage", "iam"]
+        assert payload["programs"] == [{"label": "offtake", "displayName": "NV Offtake"}]
 
     @patch("isvreporter.client.open_url")
     def test_markers_field_is_not_forwarded(self, mock_urlopen: MagicMock) -> None:

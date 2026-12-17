@@ -197,6 +197,10 @@ When a new team's requirements document is blessed, reconcile it here:
 5. **Update the matrix** (`test-requirements-matrix.yaml`): add each
    test->requirement edge with the new `source`, plus `annotations`/`notes`.
 6. **Validate**: `make reqcheck` must pass; **regenerate**: `make plan`.
+7. **Portal program** (optional): if the ISV Lab portal should offer the
+   document's label as a program filter, add it with a display name to
+   `isvctl/configs/programs.yaml`. `isvctl catalog push` fails if a listed
+   program has no tests.
 
 > Kept as a subsection for now; promote to its own `ONBOARDING.md` if it grows.
 

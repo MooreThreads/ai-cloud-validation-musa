@@ -320,6 +320,7 @@ def upload_test_catalog(
     suites: list[str],
     catalog_digest: str,
     isv_test_build_ref: str,
+    programs: list[dict[str, str]] | None = None,
 ) -> bool:
     """Publish a release catalog, idempotent for an identical identity.
 
@@ -338,6 +339,7 @@ def upload_test_catalog(
         suites: Plain suite names declared by the catalog.
         catalog_digest: Digest carried by the generated catalog artifact.
         isv_test_build_ref: Build reference carried by that same artifact.
+        programs: Consumer programs as ``{label, displayName}``.
 
     Returns:
         True if the identical catalog was accepted, False on rejection or error
@@ -369,6 +371,7 @@ def upload_test_catalog(
         "isvTestBuildRef": isv_test_build_ref,
         "capabilities": capabilities,
         "suites": suites,
+        "programs": programs or [],
         "entries": [
             {
                 "name": e["name"],

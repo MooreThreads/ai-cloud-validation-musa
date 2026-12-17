@@ -57,6 +57,8 @@ _FAKE_ENTRIES = [
     },
 ]
 
+_FAKE_PROGRAMS = [{"label": "iam", "displayName": "IAM Program"}]
+
 
 def test_catalog_help() -> None:
     """Top-level catalog help mentions the new list command."""
@@ -95,9 +97,10 @@ def test_catalog_list_json() -> None:
 
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
-    assert payload["schemaVersion"] == 2
+    assert payload["schemaVersion"] == 3
     assert payload["isvTestVersion"] == "1.2.3"
     assert payload["entries"] == _FAKE_ENTRIES
+    assert {"label": "offtake", "displayName": "NV Offtake"} in payload["programs"]
     assert "kubernetes" in payload["capabilities"]
     assert "storage" in payload["suites"]
 
@@ -179,6 +182,7 @@ def test_catalog_push_dry_run_saves_without_upload(flag: str, tmp_path: Path, mo
         patch("isvctl.cli.catalog.build_catalog", return_value=_FAKE_ENTRIES),
         patch("isvctl.cli.catalog.get_catalog_version", return_value="1.2.3"),
         patch("isvtest.catalog.build_ref", return_value="v1.2.3-0-gdeadbee"),
+        patch("isvtest.catalog.load_programs", return_value=_FAKE_PROGRAMS),
         patch("isvctl.cli.catalog.build_is_release", return_value=True),
         patch("isvctl.reporting.check_upload_credentials") as check_creds,
     ):
@@ -190,6 +194,7 @@ def test_catalog_push_dry_run_saves_without_upload(flag: str, tmp_path: Path, mo
     assert catalog_path.exists()
     payload = json.loads(catalog_path.read_text(encoding="utf-8"))
     assert payload["entries"] == _FAKE_ENTRIES
+    assert payload["programs"] == _FAKE_PROGRAMS
     assert "Dry run: saved catalog locally" in result.output
 
 
@@ -227,4 +232,22 @@ def test_catalog_push_file_uploads_the_artifact_identity(tmp_path: Path) -> None
         suites=["storage"],
         catalog_digest=artifact["catalogDigest"],
         isv_test_build_ref="v1.2.3-0-gdeadbee",
+        programs=[],
     )
+
+
+def test_catalog_push_refuses_a_program_with_no_tests(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A declared program that matches no test would show as an empty portal filter."""
+    monkeypatch.setattr("isvctl.cli.catalog.get_output_dir", lambda: tmp_path)
+    programs = [*_FAKE_PROGRAMS, {"label": "unused", "displayName": "Unused"}]
+    with (
+        patch("isvctl.cli.catalog.build_catalog", return_value=_FAKE_ENTRIES),
+        patch("isvctl.cli.catalog.get_catalog_version", return_value="1.2.3"),
+        patch("isvtest.catalog.build_ref", return_value="v1.2.3-0-gdeadbee"),
+        patch("isvtest.catalog.load_programs", return_value=programs),
+        patch("isvctl.cli.catalog.build_is_release", return_value=True),
+    ):
+        result = runner.invoke(app, ["push", "--dry-run"])
+
+    assert result.exit_code == 1
+    assert "Programs with no tests: unused" in result.output

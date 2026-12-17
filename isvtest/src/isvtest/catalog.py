@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 # Version of the catalog document envelope (schemaVersion field), bumped only
 # when the top-level shape changes - independent of the isvtest package version
 # (isvTestVersion), which tracks the test content.
-CATALOG_SCHEMA_VERSION = 2
+CATALOG_SCHEMA_VERSION = 3
 
 
 def _find_configs_dir() -> Path | None:
@@ -377,6 +377,36 @@ def _assert_disjoint_vocabulary(capabilities: list[str], suites: list[str]) -> N
         )
 
 
+def load_programs() -> list[dict[str, str]]:
+    """Return the consumer programs declared in ``isvctl/configs/programs.yaml``.
+
+    A program is a test label plus the name the portal shows for it, in file order.
+    """
+    configs_dir = _find_configs_dir()
+    path = configs_dir / "programs.yaml" if configs_dir else None
+    if path is None or not path.is_file():
+        logger.warning("Could not locate isvctl/configs/programs.yaml")
+        return []
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    programs: list[dict[str, str]] = []
+    for item in data.get("programs") or []:
+        label = item.get("label") if isinstance(item, dict) else None
+        name = item.get("displayName") if isinstance(item, dict) else None
+        if not (isinstance(label, str) and label and isinstance(name, str) and name):
+            raise ValueError(f"{path}: each program needs a label and a displayName")
+        programs.append({"label": label, "displayName": name})
+    labels = [program["label"] for program in programs]
+    if len(set(labels)) != len(labels):
+        raise ValueError(f"{path}: duplicate program label")
+    return programs
+
+
+def programs_without_tests(document: dict[str, Any]) -> list[str]:
+    """Return declared program labels that no catalog entry carries."""
+    used = {label for entry in document.get("entries", []) for label in entry.get("labels") or []}
+    return [program["label"] for program in document.get("programs") or [] if program["label"] not in used]
+
+
 def catalog_document(
     entries: list[dict[str, Any]],
     version: str,
@@ -403,6 +433,7 @@ def catalog_document(
         "isvTestBuildRef": reference,
         "capabilities": capabilities,
         "suites": suites,
+        "programs": load_programs(),
         "entries": entries,
     }
     document["catalogDigest"] = catalog_digest(document)
@@ -446,5 +477,11 @@ def catalog_digest(document: dict[str, Any]) -> str:
         "suites": sorted(set(document.get("suites") or [])),
         "entries": canonical_entries,
     }
+    # Only when present, so artifacts built before programs existed keep their digest.
+    if "programs" in document:
+        contract["programs"] = sorted(
+            ({"label": p["label"], "displayName": p["displayName"]} for p in document["programs"] or []),
+            key=lambda program: program["label"],
+        )
     payload = json.dumps(contract, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return f"sha256:{hashlib.sha256(payload).hexdigest()}"

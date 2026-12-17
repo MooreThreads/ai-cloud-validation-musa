@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Consumer programs published with the test catalog. The ISV Lab portal builds
+# its Programs filter from this list. A program is a test label: tag its checks
+# in isvctl/configs/suites/*.yaml and docs/test-plan.yaml. `isvctl catalog push`
+# fails if a program has no tests.
+
+programs:
+  - label: offtake
+    displayName: NV Offtake
+  - label: nv_cloud_ready
+    displayName: AI Cloud Ready
