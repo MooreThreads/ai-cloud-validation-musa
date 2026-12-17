@@ -30,6 +30,57 @@ Workflow:
 > attached to a milestone. The file you are reading now is the canonical
 > per-tag changelog.
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- **Storage performance acceptance tests** ([#782](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/782), [#808](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/808), [#810](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/810), [#811](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/811), [#813](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/813))
+  The acceptance run checks the claim and matching nodes before benchmarking, measures single-node and multi-node sequential throughput and random IOPS, and repeats the best read and write configurations under sustained sequential load. Providers can set separate read and write targets for each workload group.
+- **AI Cloud Ready test filters and requirement mappings** ([#797](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/797))
+  Filter checks by offering (`iaas`, `caas`, or `paas`), AI Cloud Ready coverage (`nv_cloud_ready`), or reference environment access (`minicloud`), and trace mapped checks to the NCP Software Reference Guide.
+- **Bare-metal CPU readiness checks** ([#809](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/809))
+  The bare-metal suite reports CPU governors, idle states, and memory page size so operators can identify host settings that may affect benchmark results without failing the run.
+- **Resource identity and state checks** ([#789](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/789))
+  CNP04-01 verifies that the provider API returns the requested VM or bare-metal host ID with a state listed in `recognized_states`.
+- **Switch identifier stability** ([#799](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/799))
+  CNP08-05 checks that each switch retains its identifier after both a verified reboot and a firmware update.
+- **Edge enforcement declarations** ([#798](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/798))
+  SEC16-01 checks that the provider documents the technology, packet-path placement, and supporting evidence for enforcement points covering each required traffic scope.
+- **Interconnect protection and recovery** ([#787](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/787), [#790](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/790))
+  SEC18-01 and SEC18-02 check that each configured link to the NVIDIA point of presence has active protection, blocks traffic if protection drops while the link stays up, and resumes traffic when protection returns.
+- **DPU isolation on privileged hosts** ([#791](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/791), [#793](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/793))
+  SEC47-01 and SEC47-02 verify that DPUs enforcing tenant isolation on hosts with privileged tenant access run in zero-trust mode and that policy denies DPU management operations attempted as host root.
+- **Scheduler placement for per-node GPU tests** ([#779](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/779))
+  Set `node_pinning: node_affinity` to let the Kubernetes scheduler bind each GPU test pod to its intended node on clusters that allocate GPUs during scheduling.
+- **Service labels for load balancer probes** ([#778](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/778))
+  Set `labels` per Service mode so K8S29-01 can request addresses from pools selected by label.
+
+### Changed
+
+- **Provider registry demo eligibility** ([#801](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/801), [#805](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/805))
+  Registry CI accepts `demo` entries only from repositories in the `dsx-ai-factory` GitHub organization, which now hosts the `example` and `showcase` providers.
+
+### Fixed
+
+- **Reporter token handling on redirects** ([#804](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/804))
+  Authenticated result and catalog uploads now stop on an HTTP redirect, keeping the bearer token at the configured service endpoint.
+- **AWS IAM checks during key propagation** ([#796](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/796))
+  The IAM access check retries when AWS has yet to recognize a newly created key, preventing intermittent failures during credential validation.
+- **Cloud-init failure reporting** ([#786](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/786))
+  `CloudInitCheck` now fails when cloud-init is installed and reports a status other than `done`, and skips when cloud-init is absent.
+- **Driver detection with newer NVIDIA drivers** ([#783](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/783))
+  GPU driver checks recognize the `KMD Version` header in newer `nvidia-smi` output alongside the older `Driver Version` header.
+- **Relative paths in storage performance runs** ([#781](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/781))
+  Relative results and kubeconfig paths resolve consistently across working-directory changes so the benchmark uses the intended cluster and teardown finds the run’s results.
+- **Workspace dependency security updates** ([#784](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/784), [#785](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/785))
+  Updated workspace constraints and locked versions address security advisories in dependencies including Requests, IDNA, urllib3, and cryptography.
+
+### Internal
+
+- Check changed provider registry entries on pull requests and report weekly registry failures in a tracking issue ([#792](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/792)).
+- Add credential rotation guidance to failed release catalog uploads ([#802](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/802)).
+- Exclude release PRs using the current title format from generated milestone notes ([#776](https://github.com/dsx-ai-factory/ai-cloud-validation/pull/776)).
+
 ## [1.1.0] - 2026-11-20
 
 ### Added

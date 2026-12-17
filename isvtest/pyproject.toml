@@ -1,6 +1,6 @@
 [project]
 name = "isvtest"
-version = "1.1.0"
+version = "1.2.0"
 description = "NV ISV Lab tests"
 readme = "README.md"
 license = "Apache-2.0"
