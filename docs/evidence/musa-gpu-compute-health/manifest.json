@@ -1,0 +1,142 @@
+{
+  "schema": "musa-gpu-health-evidence/v1",
+  "lineage": {
+    "accepted_core_base": "558003f1fd7db2ce5810b26c0a4c670786379b80",
+    "evidence_commit": "558003f1fd7db2ce5810b26c0a4c670786379b80",
+    "kind": "accepted-base",
+    "observed_at": "2026-09-03",
+    "scope": "documentation and offline evidence maintenance; no production source changes"
+  },
+  "source": {
+    "workload": {
+      "path": "isvtest/src/isvtest/workloads/manifests/slurm/gpu_compute_test.cu",
+      "sha256": "a1a53ebacf8b98380e4af6d48a90df5a3a55b3822b74030afdd16f1da825d6c5"
+    },
+    "launcher": {
+      "path": "isvtest/src/isvtest/workloads/manifests/slurm/gpu_node_test.sh",
+      "sha256": "0b5b0f8d59b0ef95826dc22f703739cab4ccb3dcaf5bcf42b5dec6908ef086f8"
+    },
+    "dependencies": [
+      {"path": "uv.lock", "sha256": "1278733ee842665b2efab5ec5b0be5d02818ae02fd64b5cdd361a10ce9e28dce"},
+      {"path": "pyproject.toml", "sha256": "98214df14489d96261713927c1e691179e0ac379a09f8e89432097633ddf2973"},
+      {"path": "isvtest/pyproject.toml", "sha256": "999d463dcdb4cc5e6884ca46e0cbbb944975690e1a6f8fd78315feeed4446576"}
+    ]
+  },
+  "runtime": {
+    "image": "MUSA 5.3.0 container",
+    "base_image": "<MUSA_5.3.0_BASE_IMAGE>",
+    "host_container": "f46923000f11",
+    "target_arch": "mp_31",
+    "omp_num_threads": 2,
+    "mcc": {
+      "path": "/usr/local/musa/musa_toolkits_5.3.0/bin/mcc",
+      "version": "5.3.0",
+      "clang_commit": "e828e4b456ccca9b539e5bd0b74c25528e239236",
+      "sha256": "c9cc8d1c88ad7eb0dc1e203d266b1fe115bbacf1f9706812661eda4bc96621a2"
+    },
+    "musa_runtime": {
+      "version": "5.2.0",
+      "branch": "release_musa_5.3.0",
+      "commit": "e239201bac269f414d6a46ead0ce1f6968084960",
+      "commit_date": "2026-08-26 14:31:13 +0800"
+    },
+    "device": {
+      "name": "MTT S5000",
+      "driver": "5.3",
+      "runtime": "5.2",
+      "compute_capability": "3.1",
+      "scheduler_mapping": "one opaque inherited value; observed token is retained only in raw run notes"
+    },
+    "result": {
+      "clean_binary_sha256": "486b5335adfb7911d7a4ff9f89f486b956bdb5c6ae1416a88cba34578dede14e",
+      "clean_build_rc": 0,
+      "clean_run_rc": 0
+    }
+  },
+  "routes": [
+    {
+      "id": "storage-only",
+      "description": "Storage-only launcher mode; compute is disabled and mapping/compiler are not required.",
+      "test_compute": "false",
+      "mapping": "ignored",
+      "compiler": "none",
+      "expected_rc": 0,
+      "runtime": "storage"
+    },
+    {
+      "id": "cuda-unset-mapping",
+      "description": "CUDA-compatible path when the scheduler mapping is unset; NVCC is selected.",
+      "test_compute": "true",
+      "mapping": "unset",
+      "compiler": "nvcc",
+      "runtime": "CUDA",
+      "expected_rc": 0
+    },
+    {
+      "id": "musa-dynamic",
+      "description": "Bounded MUSA path for one scheduler-inherited opaque mapping on an MTT S5000.",
+      "test_compute": "true",
+      "mapping": "one inherited opaque value",
+      "compiler": "mcc",
+      "arch": "mp_31",
+      "runtime": "MUSA",
+      "expected_rc": 0,
+      "physical_selector": false
+    }
+  ],
+  "launcher_matrix": {
+    "denominator": 9,
+    "accepted": "9/9",
+    "cases": [
+      {"id":"storage-only-no-mapping","route":"storage-only","test_compute":"false","mapping":"unset","compiler":"none","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false},
+      {"id":"storage-only-inherited-token","route":"storage-only","test_compute":"false","mapping":"inherited opaque token (ignored)","compiler":"none","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false},
+      {"id":"cuda-unset-nvcc","route":"cuda-unset-mapping","test_compute":"true","mapping":"unset","compiler":"nvcc","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false},
+      {"id":"musa-inherited-mcc","route":"musa-dynamic","test_compute":"true","mapping":"one inherited opaque value","compiler":"mcc","arch":"mp_31","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false},
+      {"id":"musa-inherited-mcc-nvcc-present","route":"musa-dynamic","test_compute":"true","mapping":"one inherited opaque value","compiler":"mcc (NVCC also present)","arch":"mp_31","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false},
+      {"id":"musa-missing-mapping","route":"musa-dynamic","test_compute":"true","mapping":"unset","compiler":"mcc","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false},
+      {"id":"musa-all-mapping","route":"musa-dynamic","test_compute":"true","mapping":"all","compiler":"mcc","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false},
+      {"id":"musa-multiple-mapping","route":"musa-dynamic","test_compute":"true","mapping":"opaque-token-1,opaque-token-2","compiler":"mcc","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false},
+      {"id":"compute-no-compiler","route":"none","test_compute":"true","mapping":"unset","compiler":"none","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false}
+    ]
+  },
+  "checks": {
+    "elements": 1024,
+    "oracle_denominator": "1024/1024",
+    "no_cpu_fallback": true,
+    "no_skip": true,
+    "input": {"bytes": 4224, "hash": 8193064256565049464, "returned_allocation": true, "memcmp": true},
+    "guards": [
+      {"label":"input_front","elements":16,"value":101.125,"status":"ok"},
+      {"label":"input_back","elements":16,"value":102.25,"status":"ok"},
+      {"label":"output_front","elements":16,"value":201.375,"status":"ok"},
+      {"label":"output_back","elements":16,"value":202.5,"status":"ok"}
+    ],
+    "pointers": [
+      {"label":"input_base","type":"device","device":0},
+      {"label":"output_base","type":"device","device":0},
+      {"label":"input","type":"device","device":0},
+      {"label":"output","type":"device","device":0}
+    ],
+    "synchronization": {"required": true, "operation": "gpuDeviceSynchronize", "checked_before_copy": true},
+    "controls": {"poison":"PASS", "noop":"FAIL_CLOSED", "mismatch":"FAIL_CLOSED", "fallback":"FAIL_CLOSED", "skip":"FAIL_CLOSED"}
+  },
+  "commands": [
+    "srun --gres=gpu:1 --export=ALL bash isvtest/src/isvtest/workloads/manifests/slurm/gpu_node_test.sh  # scheduler's one opaque mapping is inherited unchanged",
+    "env PATH=/usr/local/musa/musa_toolkits_5.3.0/bin:/usr/local/musa/bin:$PATH MUSA_HOME=/usr/local/musa OMP_NUM_THREADS=2 mcc -x musa --offload-arch=mp_31 -o <binary> <source>  # consume the one opaque mapping inherited unchanged from srun",
+    "uv run isvctl test run -f isvctl/configs/suites/slurm.yaml -- -k SlurmNodeJobExecution-gpu  # scheduler owns one opaque mapping unchanged"
+  ],
+  "artifacts": [
+    {"id":"resource-identity","path":"docs/evidence/musa-gpu-compute-health/raw/resource-identity.txt","sha256":"0f85dbe4d69c5b42d430fc2f43e7db0b7231816b30ffc65084ac37306bdd2edf"},
+    {"id":"tool-identity","path":"docs/evidence/musa-gpu-compute-health/raw/tool-identity.txt","sha256":"71dc9ed04f06b7365f9a51da82094475efeb654872623d73800dddbdc7b9d21e"},
+    {"id":"build-command","path":"docs/evidence/musa-gpu-compute-health/raw/build-command.txt","sha256":"ab27ae8fb4bd43caf0ca2dad3f0c97da35abec352dc3e13cbc19b1a00aa77d67"},
+    {"id":"clean-run","path":"docs/evidence/musa-gpu-compute-health/raw/clean-run.txt","sha256":"b21c48e72d6a9663a08385839d6df11f9fad12296cdba73b475e2698747e1ab9"},
+    {"id":"launcher-musa-run","path":"docs/evidence/musa-gpu-compute-health/raw/launcher-musa-run.txt","sha256":"422eb5029e26f5ef10bee72ffee20d4e14b39c4551cbf4b231bde41074c0209b"},
+    {"id":"storage-only-run","path":"docs/evidence/musa-gpu-compute-health/raw/storage-only-run.txt","sha256":"02063f80475079d53cd1e602d874cbb652b2e4142e95a3c27793e20d523b3321"},
+    {"id":"mismatch-run","path":"docs/evidence/musa-gpu-compute-health/raw/mismatch-run.txt","sha256":"4d1c08accb9768e7742770d9af1025b1f7366a2e34c4421fe1f96fcec43b2612"},
+    {"id":"noop-run","path":"docs/evidence/musa-gpu-compute-health/raw/noop-run.txt","sha256":"c16f0b8e3a8a73170d276f68c1acea053e7f7f63e5de40a04d50cb2b67853a78"},
+    {"id":"unset-run","path":"docs/evidence/musa-gpu-compute-health/raw/unset-run.txt","sha256":"051c2c9326f639b313c5eef7a7fcd9a1254bf0eaa465470add9d70dc5f28ab2d"},
+    {"id":"all-run","path":"docs/evidence/musa-gpu-compute-health/raw/all-run.txt","sha256":"051c2c9326f639b313c5eef7a7fcd9a1254bf0eaa465470add9d70dc5f28ab2d"},
+    {"id":"multiple-run","path":"docs/evidence/musa-gpu-compute-health/raw/multiple-run.txt","sha256":"604dfd437fda0f2c520e9e717b4e2210d9905e5f4f5c92037309f23ecbbbc83c"},
+    {"id":"launcher-matrix","path":"docs/evidence/musa-gpu-compute-health/raw/launcher-matrix.jsonl","sha256":"7fa856d5e7f51b5e30ff94b8211b644b678d22dcbb63c8b0b4406cd080f87f13"}
+  ]
+}

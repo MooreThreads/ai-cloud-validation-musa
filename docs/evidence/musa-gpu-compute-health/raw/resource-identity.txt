@@ -1,0 +1,7 @@
+MTHREADS_VISIBLE_DEVICES=0
+OMP_NUM_THREADS=2
+/dev/mtgpu.0: character special file (mode 666)
+Name:                            MTT S5000
+Driver Version:                  5.3
+Runtime Version:                 5.2
+compute capability:              3.1

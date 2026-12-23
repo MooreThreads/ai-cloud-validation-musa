@@ -1,0 +1,9 @@
+{"id":"storage-only-no-mapping","route":"storage-only","test_compute":"false","mapping":"unset","compiler":"none","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false}
+{"id":"storage-only-inherited-token","route":"storage-only","test_compute":"false","mapping":"inherited opaque token (ignored)","compiler":"none","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false}
+{"id":"cuda-unset-nvcc","route":"cuda-unset-mapping","test_compute":"true","mapping":"unset","compiler":"nvcc","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false}
+{"id":"musa-inherited-mcc","route":"musa-dynamic","test_compute":"true","mapping":"one inherited opaque value","compiler":"mcc","arch":"mp_31","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false}
+{"id":"musa-inherited-mcc-nvcc-present","route":"musa-dynamic","test_compute":"true","mapping":"one inherited opaque value","compiler":"mcc (NVCC also present)","arch":"mp_31","expected":"PASS","observed":"PASS","rc":0,"physical_selector":false}
+{"id":"musa-missing-mapping","route":"musa-dynamic","test_compute":"true","mapping":"unset","compiler":"mcc","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false}
+{"id":"musa-all-mapping","route":"musa-dynamic","test_compute":"true","mapping":"all","compiler":"mcc","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false}
+{"id":"musa-multiple-mapping","route":"musa-dynamic","test_compute":"true","mapping":"opaque-token-1,opaque-token-2","compiler":"mcc","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false}
+{"id":"compute-no-compiler","route":"none","test_compute":"true","mapping":"unset","compiler":"none","expected":"FAIL_CLOSED","observed":"FAIL_CLOSED","rc":1,"physical_selector":false}

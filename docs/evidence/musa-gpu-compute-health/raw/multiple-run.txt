@@ -1,0 +1,1 @@
+MTHREADS_VISIBLE_DEVICES must identify exactly one inherited device

@@ -1,0 +1,3 @@
+result mismatch at 0: expected -5.00000000, got -7777.75000000
+GPU_INPUT_UNCHANGED bytes=4224 hash=8193064256565049464 status=ok
+GPU_ORACLE elements=1024 mismatches=1024 status=failed

@@ -1,0 +1,2 @@
+result mismatch at 0: expected -5.00000000, got -4.00000000
+GPU_ORACLE elements=1024 mismatches=1 status=failed

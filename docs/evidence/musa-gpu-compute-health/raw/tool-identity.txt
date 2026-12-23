@@ -1,0 +1,13 @@
+clang version 14.0.0 (mtcc e828e4b456ccca9b539e5bd0b74c25528e239236)
+mcc version 5.3.0
+Target: x86_64-unknown-linux-gnu
+InstalledDir: /usr/local/musa/musa_toolkits_5.3.0/bin
+
+musa_runtime:
+{
+        "version":     "5.2.0",
+        "git branch":  "release_musa_5.3.0",
+        "git tag":     "No tag",
+        "commit id":   "e239201bac269f414d6a46ead0ce1f6968084960",
+        "commit date": "2026-08-26 14:31:13 +0800"
+}

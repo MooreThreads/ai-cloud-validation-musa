@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-
 SCRIPT = Path(__file__).parents[1] / "src/isvtest/workloads/manifests/slurm/gpu_node_test.sh"
+GPU_SOURCE = SCRIPT.with_name("gpu_compute_test.cu")
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -66,6 +66,23 @@ def test_gpu_script_does_not_assign_or_normalize_scheduler_mapping() -> None:
     assert "CUDA_VISIBLE_DEVICES" not in source
     assert source.index('if [ "$TEST_COMPUTE" = "true" ]') < source.index("MTHREADS_VISIBLE_DEVICES")
     assert source.index('if [ "$COMPUTE_RUNTIME" = "MUSA" ]') < source.index('VISIBLE_DEVICES="${MTHREADS_VISIBLE_DEVICES-}"')
+
+
+def test_gpu_compute_source_proves_padded_payload_and_input_integrity() -> None:
+    """The production kernel receives interiors and validates every boundary."""
+    source = GPU_SOURCE.read_text(encoding="utf-8")
+
+    assert "kGuardElements = 16" in source
+    assert "kInputFrontCanary" in source
+    assert "kInputBackCanary" in source
+    assert "kOutputFrontCanary" in source
+    assert "kOutputBackCanary" in source
+    assert "kOutputPayloadPoison" in source
+    assert "ISVTEST_INJECT_NOOP" in source
+    assert "GPU_INPUT_UNCHANGED" in source
+    assert source.count("check_guard_region(") >= 5  # declaration + four sides
+    assert "transform_kernel<<<(kCount + 255) / 256, 256>>>(device_input_interior" in source
+    assert "device_output_interior" in source
 
 
 def test_storage_only_does_not_require_mapping_or_compiler(tmp_path: Path) -> None:

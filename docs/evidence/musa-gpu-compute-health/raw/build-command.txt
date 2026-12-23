@@ -1,0 +1,8 @@
+env PATH="/usr/local/musa/musa_toolkits_5.3.0/bin:/usr/local/musa/bin:$PATH" \
+  LD_LIBRARY_PATH="/usr/local/musa/lib:/usr/local/musa/musa_toolkits_5.3.0/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  MUSA_HOME=/usr/local/musa OMP_NUM_THREADS=2 \
+  mcc -x musa --offload-arch=mp_31 -I /usr/local/musa/include \
+  -o /workspace/output/gpu_compute_musa_clean_20260903 \
+  isvtest/src/isvtest/workloads/manifests/slurm/gpu_compute_test.cu
+build_rc=0
+binary_sha256=486b5335adfb7911d7a4ff9f89f486b956bdb5c6ae1416a88cba34578dede14e

@@ -1,0 +1,8 @@
+{
+  "extends": "../../../../docs/evidence/musa-gpu-compute-health/manifest.json",
+  "lineage": {
+    "kind": "local-descendant-refresh",
+    "parent_base": "57ef4f3bf9a558ca7852b772b027a2347638eb02",
+    "observed_at": "2026-09-03T-local-refresh"
+  }
+}

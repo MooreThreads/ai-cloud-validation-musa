@@ -1,0 +1,16 @@
+f1e8b740595f
+STORAGE_OK
+COMPUTE_START
+GPU_DEVICE runtime=MUSA count=1 name=MTT S5000
+GPU_POINTER label=input_base type=device device=0
+GPU_POINTER label=output_base type=device device=0
+GPU_POINTER label=input type=device device=0
+GPU_POINTER label=output type=device device=0
+GPU_INPUT_UNCHANGED bytes=4224 hash=8193064256565049464 status=ok
+GPU_GUARD label=input_front elements=16 value=101.12500000 status=ok
+GPU_GUARD label=input_back elements=16 value=102.25000000 status=ok
+GPU_GUARD label=output_front elements=16 value=201.37500000 status=ok
+GPU_GUARD label=output_back elements=16 value=202.50000000 status=ok
+GPU_ORACLE elements=1024 mismatches=0 status=ok
+GPU_COMPUTE_OK runtime=MUSA elements=1024
+COMPUTE_END
